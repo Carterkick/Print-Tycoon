@@ -377,7 +377,7 @@ function openForm(kind,id){
   if(kind==='order')autoOrder();
 }
 function closeForm(){$('modal').hidden=true;form=null}
-function readForm(){const o={};for(const [k,,t] of FORMS[form.kind].fields()){const el=$('mform').elements[k];o[k]=t==='number'?(el.value===''?'':num(el.value)):el.value.trim()}return o}
+function readForm(){const o={};for(const [k,,t] of FORMS[form.kind].fields()){const el=$('mform').querySelector('[name="'+k+'"]');if(!el)continue;o[k]=t==='number'?(el.value===''?'':num(el.value)):el.value.trim()}return o}
 function autoOrder(){
   const E=$('mform').elements,p=S.products.find(x=>x.name===E.product.value.trim()),qty=num(E.qty.value)||1;
   if(!form.touched.has('price')&&p&&num(p.price)&&!form.id)E.price.value=(num(p.price)*qty).toFixed(2);
