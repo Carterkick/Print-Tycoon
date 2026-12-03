@@ -385,16 +385,18 @@ function autoOrder(){
   if(!form.touched.has('materialCost'))E.materialCost.value=p?(num(p.grams)*qty*costPerGram()).toFixed(2):(E.materialCost.value||'0');
   const prof=orderProfit({...readForm()});$('fprev').textContent=`This order adds ${money(prof,1)} XP.`;
 }
+const withTimeout=(p,ms=12000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
 async function save(e){
-  e.preventDefault();if(!form||!db)return;
+  e.preventDefault();if(!form)return;
+  if(!db){toast('Not connected yet. Reload the page and sign in again.');return}
   const fk=form.kind,fid=form.id,F=FORMS[fk],data=readForm();
   const key=fk==='product'?'name':fk==='spool'?'spool':fk==='expense'?'item':'product';
   if(!data[key]){toast('Add a name first');return}
   try{
-    if(fid){const prev=S[F.col].find(r=>r.id===fid)||{};const body=clean({...prev,...data});delete body.id;body.created=prev.created||Date.now();await db.collection(F.col).doc(fid).set(body);}
-    else await db.collection(F.col).add({...data,created:Date.now()});
+    if(fid){const prev=S[F.col].find(r=>r.id===fid)||{};const body=clean({...prev,...data});delete body.id;body.created=prev.created||Date.now();await withTimeout(db.collection(F.col).doc(fid).set(body));}
+    else await withTimeout(db.collection(F.col).add({...data,created:Date.now()}));
     if(form&&form.kind===fk&&form.id===fid)closeForm();toast(fk==='order'&&!fid?`Sale logged: ${money(orderProfit(data),1)} XP`:'Saved');
-  }catch(err){toast(err?.code==='quota_exceeded'?'Storage is full: delete old entries':'Couldn’t save. Check your connection and try again.')}
+  }catch(err){console.error('save failed',err);toast(err?.code==='quota_exceeded'?'Storage is full: delete old entries':err?.code==='timeout'?'Save timed out. Check your internet, then reload and sign in again.':'Couldn’t save: '+(err?.message||'check your connection')+'. Try reloading and signing in again.')}
 }
 function clean(o){const r={};for(const k in o)if(o[k]!==undefined)r[k]=o[k];return r}
 
