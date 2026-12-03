@@ -85,7 +85,7 @@ td select{min-height:36px;border-radius:8px;border:1px solid var(--line);backgro
 .fgrid input,.fgrid select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 .frow{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .frow .btn.danger{margin-inline-end:auto}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;z-index:20;max-width:90vw}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;z-index:20;max-width:90vw}
 .toast[hidden]{display:none}
 .lvup{text-align:center}
 .lvup .big{font-size:52px;font-weight:800;line-height:1;color:var(--goldd)}
@@ -385,18 +385,20 @@ function autoOrder(){
   if(!form.touched.has('materialCost'))E.materialCost.value=p?(num(p.grams)*qty*costPerGram()).toFixed(2):(E.materialCost.value||'0');
   const prof=orderProfit({...readForm()});$('fprev').textContent=`This order adds ${money(prof,1)} XP.`;
 }
+function formErr(m){const f=$('mform');if(!f)return;let e=f.querySelector('#ferr');if(!e){e=document.createElement('p');e.id='ferr';e.style.cssText='color:#ff9d9d;font-weight:600;margin:10px 0 0;word-break:break-word';const r=f.querySelector('.frow');r?r.before(e):f.append(e)}e.textContent=m}
 const withTimeout=(p,ms=12000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
 async function save(e){
   e.preventDefault();if(!form)return;
-  if(!db){toast('Not connected yet. Reload the page and sign in again.');return}
+  formErr('');
+  if(!db){formErr('Not connected yet. Reload the page and sign in again.');return}
   const fk=form.kind,fid=form.id,F=FORMS[fk],data=readForm();
   const key=fk==='product'?'name':fk==='spool'?'spool':fk==='expense'?'item':'product';
-  if(!data[key]){toast('Add a name first');return}
+  if(!data[key]){formErr('Add a name first');return}
   try{
     if(fid){const prev=S[F.col].find(r=>r.id===fid)||{};const body=clean({...prev,...data});delete body.id;body.created=prev.created||Date.now();await withTimeout(db.collection(F.col).doc(fid).set(body));}
     else await withTimeout(db.collection(F.col).add({...data,created:Date.now()}));
     if(form&&form.kind===fk&&form.id===fid)closeForm();toast(fk==='order'&&!fid?`Sale logged: ${money(orderProfit(data),1)} XP`:'Saved');
-  }catch(err){console.error('save failed',err);toast(err?.code==='quota_exceeded'?'Storage is full: delete old entries':err?.code==='timeout'?'Save timed out. Check your internet, then reload and sign in again.':'Couldn’t save: '+(err?.message||'check your connection')+'. Try reloading and signing in again.')}
+  }catch(err){console.error('save failed',err);formErr('Could not save: '+(err?.code==='timeout'?'timed out (no reply from the database). Reload and sign in again.':[err?.code,err?.message].filter(Boolean).join(' - ')||'unknown error'));toast(err?.code==='quota_exceeded'?'Storage is full: delete old entries':err?.code==='timeout'?'Save timed out. Check your internet, then reload and sign in again.':'Couldn’t save: '+(err?.message||'check your connection')+'. Try reloading and signing in again.')}
 }
 function clean(o){const r={};for(const k in o)if(o[k]!==undefined)r[k]=o[k];return r}
 
